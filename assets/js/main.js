@@ -40,7 +40,7 @@
   if(!body)return;
   const cfg=window.LINKISH_CONFIG||{}, url=cfg.SHEET_CSV_URL;
   let rows=[], page=0;
-  const fields=['q','geo','dr','traffic','linktype','sort','perpage'];
+  const fields=['q','geo','dr','traffic','linktype','white-price-max','gambling-price-max','sort','perpage'];
   function csvParse(text){
     const lines=[];let row=[],cell='',quoted=false;
     for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))lines.push(row);row=[];cell='';}else cell+=c;}
@@ -58,7 +58,8 @@
   }).map(o=>({domain:get(o,['Domain','Website','URL']),dr:num(get(o,['DR','Domain Rating'])),traffic:num(get(o,['Traffic','Organic Traffic'])),rd:num(get(o,['RD','Referring Domains'])),ld:num(get(o,['LD','Links'])),linksCount:num(get(o,['Links_Count','Links Count'])),geo:get(o,['GEO','Country']),niche:get(o,['Niche']),type:get(o,['Link_Type','Link Type','Type']),currency:get(o,['Currency']),whitePrice:get(o,['Price белая ниша','Price white niche','Price']),gamblingPrice:get(o,['Price Gambling -','Price Gambling']),flags:o}));}
   function render(){
     const q=($('q').value||'').toLowerCase(),geo=$('geo').value,dr=num($('dr').value),traffic=num($('traffic').value),type=$('linktype').value;
-    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type)));
+    const whiteMax=$('white-price-max').value.trim()===''?null:num($('white-price-max').value),gamblingMax=$('gambling-price-max').value.trim()===''?null:num($('gambling-price-max').value);
+    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type))&&(whiteMax===null||num(r.whitePrice)<=whiteMax)&&(gamblingMax===null||!String(r.gamblingPrice||'').trim()||num(r.gamblingPrice)<=gamblingMax));
     const sort=$('sort').value;list.sort((a,b)=>sort==='dr'?b.dr-a.dr:sort==='domain'?a.domain.localeCompare(b.domain):b.traffic-a.traffic);
     const per=Number($('perpage').value)||25,totalPages=Math.max(1,Math.ceil(list.length/per));page=Math.min(page,totalPages-1);
     $('catalog-count').textContent=list.length+' public websites · Page '+(page+1)+' of '+totalPages;
