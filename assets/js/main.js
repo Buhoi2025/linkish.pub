@@ -5,18 +5,29 @@
   if(toggle&&nav) toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});
   const form=document.querySelector('[data-contact-form]');
   if(form) form.addEventListener('submit',async e=>{
-    e.preventDefault(); const status=form.querySelector('[data-form-status]');
+    e.preventDefault();
+    const status=form.querySelector('[data-form-status]');
+    const button=form.querySelector('button[type="submit"]');
     const data=Object.fromEntries(new FormData(form).entries());
-    const endpoint=window.LINKISH_CONFIG&&window.LINKISH_CONFIG.FORMSPREE_ENDPOINT;
-    if(endpoint){
-      status.textContent='Sending…';
-      try{const res=await fetch(endpoint,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw new Error('Request failed');status.textContent='Thank you. Your inquiry has been sent.';form.reset();}
-      catch(err){status.textContent='Could not send automatically. Please email jack.ramos.jk@gmail.com directly.';}
-    }else{
-      const subject=encodeURIComponent('Linkish website inquiry');
-      const body=encodeURIComponent('Name: '+(data.name||'')+'\nEmail: '+(data.email||'')+'\nWebsite: '+(data.website||'')+'\n\n'+(data.message||''));
-      status.textContent='Opening your email application…';
-      window.location.href='mailto:jack.ramos.jk@gmail.com?subject='+subject+'&body='+body;
+    status.textContent='Sending your message…';
+    if(button){button.disabled=true;button.classList.add('is-loading');}
+    try{
+      const response=await fetch('https://formsubmit.co/ajax/jack.ramos.jk@gmail.com',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({...data,_subject:'New Linkish website inquiry',_replyto:data.email,_url:window.location.href})
+      });
+      const result=await response.json();
+      if(result.success==='true'){
+        status.textContent='Thank you! Your message has been sent. We will get back to you soon.';
+        form.reset();
+      }else{
+        status.textContent=result.message||'The message could not be sent. Please email jack.ramos.jk@gmail.com directly.';
+      }
+    }catch(error){
+      status.textContent='Connection error. Please try again or email jack.ramos.jk@gmail.com directly.';
+    }finally{
+      if(button){button.disabled=false;button.classList.remove('is-loading');}
     }
   });
   const body=$('catalog-body');
