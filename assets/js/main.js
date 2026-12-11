@@ -40,7 +40,7 @@
   if(!body)return;
   const cfg=window.LINKISH_CONFIG||{}, url=cfg.SHEET_CSV_URL;
   let rows=[], page=0;
-  const fields=['q','geo','dr','traffic','linktype','niche','sort','perpage'];
+  const fields=['q','geo','dr','traffic','linktype','niche','white-price-min','white-price-max','gambling-price-min','gambling-price-max','sort','perpage'];
   function csvParse(text){
     const lines=[];let row=[],cell='',quoted=false;
     for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))lines.push(row);row=[];cell='';}else cell+=c;}
@@ -48,23 +48,23 @@
     const headers=(lines.shift()||[]).map(x=>x.trim());
     return lines.map(line=>Object.fromEntries(headers.map((h,i)=>[h,(line[i]||'').trim()])));
   }
-  function get(o,names){for(const k of names){const key=Object.keys(o).find(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')===k.toLowerCase().replace(/[^a-z0-9]/g,''));if(key)return o[key];}return '';}
+  function get(o,names){for(const k of names){const key=Object.keys(o).find(x=>x.toLowerCase().replace(/[^\\p{L}0-9]/gu,'')===k.toLowerCase().replace(/[^\\p{L}0-9]/gu,''));if(key)return o[key];}return '';}
   function num(v){return Number(String(v||'').replace(/[^0-9.-]/g,''))||0;}
   function yes(v){return ['1','yes','true','y'].includes(String(v||'').trim().toLowerCase());}
   function safeRows(data){return data.filter(o=>{
     const visible=get(o,['Show_Public','Public','Show Public']);
     const adult=get(o,['Adult','Adult_Niche']);
     return (!visible||yes(visible))&&!yes(adult)&&String(get(o,['Domain','Website','URL'])).trim();
-  }).map(o=>({domain:get(o,['Domain','Website','URL']),dr:num(get(o,['DR','Domain Rating'])),traffic:num(get(o,['Traffic','Organic Traffic'])),rd:num(get(o,['RD','Referring Domains'])),ld:num(get(o,['LD','Links'])),linksCount:num(get(o,['Links_Count','Links Count'])),geo:get(o,['GEO','Country']),niche:get(o,['Niche']),type:get(o,['Link_Type','Link Type','Type']),flags:o}));}
+  }).map(o=>({domain:get(o,['Domain','Website','URL']),dr:num(get(o,['DR','Domain Rating'])),traffic:num(get(o,['Traffic','Organic Traffic'])),rd:num(get(o,['RD','Referring Domains'])),ld:num(get(o,['LD','Links'])),linksCount:num(get(o,['Links_Count','Links Count'])),geo:get(o,['GEO','Country']),niche:get(o,['Niche']),type:get(o,['Link_Type','Link Type','Type']),whitePrice:get(o,['Price белая ниша']),gamblingPrice:get(o,['Price Gambling -','Price Gambling']),flags:o}));}
   function render(){
-    const q=($('q').value||'').toLowerCase(),geo=$('geo').value,dr=num($('dr').value),traffic=num($('traffic').value),type=$('linktype').value,niche=$('niche').value;
-    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type)));
+    const q=($('q').value||'').toLowerCase(),geo=$('geo').value,dr=num($('dr').value),traffic=num($('traffic').value),type=$('linktype').value,niche=$('niche').value;\n    const wMin=$('white-price-min').value===''?null:num($('white-price-min').value),wMax=$('white-price-max').value===''?null:num($('white-price-max').value),gMin=$('gambling-price-min').value===''?null:num($('gambling-price-min').value),gMax=$('gambling-price-max').value===''?null:num($('gambling-price-max').value);\n    const inRange=(value,min,max)=>{if(min===null&&max===null)return true;if(!String(value||'').trim())return false;const n=num(value);return (min===null||n>=min)&&(max===null||n<=max);};
+    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type))&&inRange(r.whitePrice,wMin,wMax)&&inRange(r.gamblingPrice,gMin,gMax));
     if(niche)list=list.filter(r=>yes(get(r.flags,[niche,niche+'_Niche',niche+'_Allowed'])));
     const sort=$('sort').value;list.sort((a,b)=>sort==='dr'?b.dr-a.dr:sort==='domain'?a.domain.localeCompare(b.domain):b.traffic-a.traffic);
     const per=Number($('perpage').value)||25,totalPages=Math.max(1,Math.ceil(list.length/per));page=Math.min(page,totalPages-1);
     $('catalog-count').textContent=list.length+' public websites · Page '+(page+1)+' of '+totalPages;
     const shown=list.slice(page*per,(page+1)*per);
-    body.innerHTML=shown.length?shown.map(r=>{const icons={CBD:'<img class="cbd-leaf-icon" src="https://cdn-icons-png.flaticon.com/512/7632/7632077.png" width="12" height="12" alt="" loading="lazy" style="display:block;width:12px;height:12px;max-width:12px;max-height:12px;object-fit:contain;flex:0 0 12px;">',Gambling:'🃏',Pharma:'💊',Crypto:'₿',Dating:'💘',Banner:'📣',Homepage:'🏡'};const labels={CBD:'CBD content: accepted',Gambling:'Gambling content: accepted',Pharma:'Pharma content: accepted',Crypto:'Crypto content: accepted',Dating:'Dating content: accepted',Banner:'Banner placement: accepted',Homepage:'Homepage placement: accepted'};const tags=Object.entries(icons).filter(([k])=>yes(get(r.flags,[k]))).map(([k,v])=>'<span class="niche-pill" title="'+labels[k]+'" aria-label="'+labels[k]+'">'+v+'</span>').join('');return '<tr><td>'+escapeHtml(r.domain)+'</td><td>'+escapeHtml(r.niche||'—')+'</td><td>'+escapeHtml(r.geo)+'</td><td>'+r.dr+'</td><td>'+r.traffic.toLocaleString()+'</td><td>'+r.rd.toLocaleString()+'</td><td>'+r.ld.toLocaleString()+'</td><td>'+escapeHtml(r.type)+' ('+r.linksCount+')</td><td><span class="niche-icons">'+(tags||'—')+'</span></td></tr>';}).join(''):'<tr><td colspan="9" class="empty-state">No websites match these filters.</td></tr>';
+    body.innerHTML=shown.length?shown.map(r=>{const icons={CBD:'<img class="cbd-leaf-icon" src="https://cdn-icons-png.flaticon.com/512/7632/7632077.png" width="12" height="12" alt="" loading="lazy" style="display:block;width:12px;height:12px;max-width:12px;max-height:12px;object-fit:contain;flex:0 0 12px;">',Gambling:'🃏',Pharma:'💊',Crypto:'₿',Dating:'💘',Banner:'📣',Homepage:'🏡'};const labels={CBD:'CBD content: accepted',Gambling:'Gambling content: accepted',Pharma:'Pharma content: accepted',Crypto:'Crypto content: accepted',Dating:'Dating content: accepted',Banner:'Banner placement: accepted',Homepage:'Homepage placement: accepted'};const tags=Object.entries(icons).filter(([k])=>yes(get(r.flags,[k]))).map(([k,v])=>'<span class="niche-pill" title="'+labels[k]+'" aria-label="'+labels[k]+'">'+v+'</span>').join('');return '<tr><td>'+escapeHtml(r.domain)+'</td><td>'+escapeHtml(r.niche||'—')+'</td><td>'+escapeHtml(r.geo)+'</td><td>'+r.dr+'</td><td>'+r.traffic.toLocaleString()+'</td><td>'+r.rd.toLocaleString()+'</td><td>'+r.ld.toLocaleString()+'</td><td>'+escapeHtml(r.type)+' ('+r.linksCount+')</td><td><span class="niche-icons">'+(tags||'—')+'</span></td></tr>';}).join(''):'<tr><td colspan="11" class="empty-state">No websites match these filters.</td></tr>';
     $('prev-page').disabled=page===0;$('next-page').disabled=page>=totalPages-1;
   }
   function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
