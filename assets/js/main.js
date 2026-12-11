@@ -18,11 +18,11 @@
         body:JSON.stringify({...data,_subject:'New Linkish website inquiry',_replyto:data.email,_url:window.location.href})
       });
       const result=await response.json();
-      if(result.success==='true'){
+      if(result.success===true||result.success==='true'){
         status.textContent='Thank you! Your message has been sent. We will get back to you soon.';
         form.reset();
       }else{
-        status.textContent=result.message||'The message could not be sent. Please email jack.ramos.jk@gmail.com directly.';
+        status.textContent=result.message||'The message was not accepted. Please check the email activation message for FormSubmit.';
       }
     }catch(error){
       status.textContent='Connection error. Please try again or email jack.ramos.jk@gmail.com directly.';
