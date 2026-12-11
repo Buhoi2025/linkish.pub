@@ -19,3 +19,7 @@
 .niche-icons{display:inline-flex;align-items:center;gap:6px;min-width:90px}.niche-pill{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border:1px solid #dfe8d8;border-radius:9px;background:#f1f7eb;color:#344b2b;font-size:17px;line-height:1;cursor:help;transition:background .15s,border-color .15s,transform .15s}.niche-pill:hover{background:#e4f2d8;border-color:#b8d5a5;transform:translateY(-1px)}.niche-pill svg{display:block;width:16px;height:16px;max-width:16px;max-height:16px;flex:0 0 16px}.niche-pill .cbd-leaf-icon{display:block;width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain;flex:0 0 16px}
 
 .niche-pill img.cbd-leaf-icon{display:block!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;max-width:12px!important;max-height:12px!important;object-fit:contain!important;flex:0 0 12px!important;}
+
+/* Catalog price styling */
+.catalog-price{display:inline-flex;align-items:center;justify-content:center;min-width:58px;padding:6px 10px;border:1px solid #dce8d4;border-radius:8px;background:#f1f7eb;color:#29452e;font-weight:700;font-size:12px;letter-spacing:.1px;}
+[data-gambling-price] .catalog-price{background:#f5f1e8;border-color:#e9dfc9;color:#65502c;}
