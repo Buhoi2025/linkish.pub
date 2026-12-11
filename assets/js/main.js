@@ -1,0 +1,64 @@
+(function(){
+  const $ = (id) => document.getElementById(id);
+  document.querySelectorAll('[data-year]').forEach(el => el.textContent = new Date().getFullYear());
+  const toggle=document.querySelector('.menu-toggle'), nav=document.querySelector('.main-nav');
+  if(toggle&&nav) toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});
+  const form=document.querySelector('[data-contact-form]');
+  if(form) form.addEventListener('submit',async e=>{
+    e.preventDefault(); const status=form.querySelector('[data-form-status]');
+    const data=Object.fromEntries(new FormData(form).entries());
+    const endpoint=window.LINKISH_CONFIG&&window.LINKISH_CONFIG.FORMSPREE_ENDPOINT;
+    if(endpoint){
+      status.textContent='Sending…';
+      try{const res=await fetch(endpoint,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw new Error('Request failed');status.textContent='Thank you. Your inquiry has been sent.';form.reset();}
+      catch(err){status.textContent='Could not send automatically. Please email jack.ramos.jk@gmail.com directly.';}
+    }else{
+      const subject=encodeURIComponent('Linkish website inquiry');
+      const body=encodeURIComponent('Name: '+(data.name||'')+'\nEmail: '+(data.email||'')+'\nWebsite: '+(data.website||'')+'\n\n'+(data.message||''));
+      status.textContent='Opening your email application…';
+      window.location.href='mailto:jack.ramos.jk@gmail.com?subject='+subject+'&body='+body;
+    }
+  });
+  const body=$('catalog-body');
+  if(!body)return;
+  const cfg=window.LINKISH_CONFIG||{}, url=cfg.SHEET_CSV_URL;
+  let rows=[], page=0;
+  const fields=['q','geo','dr','traffic','linktype','niche','sort','perpage'];
+  function csvParse(text){
+    const lines=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))lines.push(row);row=[];cell='';}else cell+=c;}
+    row.push(cell);if(row.some(x=>x.trim()))lines.push(row);
+    const headers=(lines.shift()||[]).map(x=>x.trim());
+    return lines.map(line=>Object.fromEntries(headers.map((h,i)=>[h,(line[i]||'').trim()])));
+  }
+  function get(o,names){for(const k of names){const key=Object.keys(o).find(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')===k.toLowerCase().replace(/[^a-z0-9]/g,''));if(key)return o[key];}return '';}
+  function num(v){return Number(String(v||'').replace(/[^0-9.-]/g,''))||0;}
+  function yes(v){return ['1','yes','true','y'].includes(String(v||'').trim().toLowerCase());}
+  function safeRows(data){return data.filter(o=>{
+    const visible=get(o,['Show_Public','Public','Show Public']);
+    const adult=get(o,['Adult','Adult_Niche']);
+    return (!visible||yes(visible))&&!yes(adult)&&String(get(o,['Domain','Website','URL'])).trim();
+  }).map(o=>({domain:get(o,['Domain','Website','URL']),dr:num(get(o,['DR','Domain Rating'])),traffic:num(get(o,['Traffic','Organic Traffic'])),rd:num(get(o,['RD','Referring Domains'])),ld:num(get(o,['LD','Links'])),geo:get(o,['GEO','Country']),type:get(o,['Link_Type','Link Type','Type']),flags:o}));}
+  function render(){
+    const q=($('q').value||'').toLowerCase(),geo=$('geo').value,dr=num($('dr').value),traffic=num($('traffic').value),type=$('linktype').value,niche=$('niche').value;
+    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type)));
+    if(niche)list=list.filter(r=>yes(get(r.flags,[niche,niche+'_Niche',niche+'_Allowed'])));
+    const sort=$('sort').value;list.sort((a,b)=>sort==='dr'?b.dr-a.dr:sort==='domain'?a.domain.localeCompare(b.domain):b.traffic-a.traffic);
+    const per=Number($('perpage').value)||25,totalPages=Math.max(1,Math.ceil(list.length/per));page=Math.min(page,totalPages-1);
+    $('catalog-count').textContent=list.length+' public websites · Page '+(page+1)+' of '+totalPages;
+    const shown=list.slice(page*per,(page+1)*per);
+    body.innerHTML=shown.length?shown.map(r=>'<tr><td>'+escapeHtml(r.domain)+'</td><td>'+r.dr+'</td><td>'+r.traffic.toLocaleString()+'</td><td>'+r.rd.toLocaleString()+'</td><td>'+r.ld.toLocaleString()+'</td><td>'+escapeHtml(r.geo)+'</td><td>'+escapeHtml(r.type)+'</td></tr>').join(''):'<tr><td colspan="7" class="empty-state">No websites match these filters.</td></tr>';
+    $('prev-page').disabled=page===0;$('next-page').disabled=page>=totalPages-1;
+  }
+  function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  fields.forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{page=0;render();});});
+  $('reset-filters').addEventListener('click',()=>{fields.forEach(id=>{const el=$(id);if(el)el.value=id==='perpage'?'25':id==='sort'?'traffic':'';});page=0;render();});
+  $('prev-page').addEventListener('click',()=>{page=Math.max(0,page-1);render();});
+  $('next-page').addEventListener('click',()=>{page++;render();});
+  async function load(){
+    if(!url){body.innerHTML='<tr><td colspan="7" class="empty-state">The public catalog is not connected yet. Please contact us for a custom shortlist.</td></tr>';$('catalog-count').textContent='Catalog setup pending';return;}
+    try{const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('CSV unavailable');rows=safeRows(csvParse(await res.text()));const geos=[...new Set(rows.map(r=>r.geo).filter(Boolean))].sort();$('geo').innerHTML='<option value="">All GEO</option>'+geos.map(g=>'<option value="'+escapeHtml(g)+'">'+escapeHtml(g)+'</option>').join('');render();}
+    catch(e){body.innerHTML='<tr><td colspan="7" class="empty-state">Catalog data could not be loaded. Please try again later or contact us.</td></tr>';$('catalog-count').textContent='Catalog temporarily unavailable';}
+  }
+  load();
+})();
