@@ -59,7 +59,7 @@
   function render(){
     const q=($('q').value||'').toLowerCase(),geo=$('geo').value,dr=num($('dr').value),traffic=num($('traffic').value),type=$('linktype').value;
     const whiteMax=$('white-price-max').value.trim()===''?null:num($('white-price-max').value),gamblingMax=$('gambling-price-max').value.trim()===''?null:num($('gambling-price-max').value);
-    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type))&&(whiteMax===null||num(r.whitePrice)<=whiteMax)&&(gamblingMax===null||!String(r.gamblingPrice||'').trim()||num(r.gamblingPrice)<=gamblingMax));
+    let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type))&&(whiteMax===null||(String(r.whitePrice||'').trim()&&num(r.whitePrice)<=whiteMax))&&(gamblingMax===null||(String(r.gamblingPrice||'').trim()&&num(r.gamblingPrice)<=gamblingMax)));
     const sort=$('sort').value;list.sort((a,b)=>sort==='dr'?b.dr-a.dr:sort==='domain'?a.domain.localeCompare(b.domain):b.traffic-a.traffic);
     const per=Number($('perpage').value)||25,totalPages=Math.max(1,Math.ceil(list.length/per));page=Math.min(page,totalPages-1);
     $('catalog-count').textContent=list.length+' public websites · Page '+(page+1)+' of '+totalPages;
