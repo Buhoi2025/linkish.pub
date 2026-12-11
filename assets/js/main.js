@@ -55,7 +55,7 @@
     const visible=get(o,['Show_Public','Public','Show Public']);
     const adult=get(o,['Adult','Adult_Niche']);
     return (!visible||yes(visible))&&!yes(adult)&&String(get(o,['Domain','Website','URL'])).trim();
-  }).map(o=>({domain:get(o,['Domain','Website','URL']),dr:num(get(o,['DR','Domain Rating'])),traffic:num(get(o,['Traffic','Organic Traffic'])),rd:num(get(o,['RD','Referring Domains'])),ld:num(get(o,['LD','Links'])),linksCount:num(get(o,['Links_Count','Links Count'])),geo:get(o,['GEO','Country']),type:get(o,['Link_Type','Link Type','Type']),flags:o}));}
+  }).map(o=>({domain:get(o,['Domain','Website','URL']),dr:num(get(o,['DR','Domain Rating'])),traffic:num(get(o,['Traffic','Organic Traffic'])),rd:num(get(o,['RD','Referring Domains'])),ld:num(get(o,['LD','Links'])),linksCount:num(get(o,['Links_Count','Links Count'])),geo:get(o,['GEO','Country']),niche:get(o,['Niche']),type:get(o,['Link_Type','Link Type','Type']),flags:o}));}
   function render(){
     const q=($('q').value||'').toLowerCase(),geo=$('geo').value,dr=num($('dr').value),traffic=num($('traffic').value),type=$('linktype').value,niche=$('niche').value;
     let list=rows.filter(r=>r.domain.toLowerCase().includes(q)&&(!geo||r.geo===geo)&&r.dr>=dr&&r.traffic>=traffic&&(!type||r.type.toUpperCase().includes(type)));
@@ -64,7 +64,7 @@
     const per=Number($('perpage').value)||25,totalPages=Math.max(1,Math.ceil(list.length/per));page=Math.min(page,totalPages-1);
     $('catalog-count').textContent=list.length+' public websites · Page '+(page+1)+' of '+totalPages;
     const shown=list.slice(page*per,(page+1)*per);
-    body.innerHTML=shown.length?shown.map(r=>{const tags=['CBD','Gambling','Pharma','Crypto','Dating','Banner','Homepage'].filter(k=>yes(get(r.flags,[k])));return '<tr><td>'+escapeHtml(r.domain)+'</td><td>'+r.dr+'</td><td>'+r.traffic.toLocaleString()+'</td><td>'+r.rd.toLocaleString()+'</td><td>'+r.ld.toLocaleString()+'</td><td>'+escapeHtml(r.geo)+'</td><td>'+escapeHtml(r.type)+'</td><td>'+r.linksCount+'</td><td>'+escapeHtml(tags.join(', ')||'—')+'</td></tr>';}).join(''):'<tr><td colspan="9" class="empty-state">No websites match these filters.</td></tr>';
+    body.innerHTML=shown.length?shown.map(r=>{const icons={CBD:'🌿',Gambling:'🎰',Pharma:'💊',Crypto:'₿',Dating:'💗',Banner:'🖼️',Homepage:'🏠'};const tags=Object.entries(icons).filter(([k])=>yes(get(r.flags,[k]))).map(([k,v])=>'<span class="niche-icon" title="'+k+'" aria-label="'+k+'">'+v+'</span>').join('');return '<tr><td>'+escapeHtml(r.domain)+'</td><td>'+escapeHtml(r.niche||'—')+'</td><td>'+escapeHtml(r.geo)+'</td><td>'+r.dr+'</td><td>'+r.traffic.toLocaleString()+'</td><td>'+r.rd.toLocaleString()+'</td><td>'+r.ld.toLocaleString()+'</td><td>'+escapeHtml(r.type)+'</td><td>'+r.linksCount+'</td><td><span class="niche-icons">'+(tags||'—')+'</span></td></tr>';}).join(''):'<tr><td colspan="10" class="empty-state">No websites match these filters.</td></tr>';
     $('prev-page').disabled=page===0;$('next-page').disabled=page>=totalPages-1;
   }
   function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -75,7 +75,7 @@
   async function load(){
     if(!url){body.innerHTML='<tr><td colspan="9" class="empty-state">The public catalog is not connected yet. Please contact us for a custom shortlist.</td></tr>';$('catalog-count').textContent='Catalog setup pending';return;}
     try{const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('CSV unavailable');rows=safeRows(csvParse(await res.text()));const geos=[...new Set(rows.map(r=>r.geo).filter(Boolean))].sort();$('geo').innerHTML='<option value="">All GEO</option>'+geos.map(g=>'<option value="'+escapeHtml(g)+'">'+escapeHtml(g)+'</option>').join('');render();}
-    catch(e){body.innerHTML='<tr><td colspan="7" class="empty-state">Catalog data could not be loaded. Please try again later or contact us.</td></tr>';$('catalog-count').textContent='Catalog temporarily unavailable';}
+    catch(e){body.innerHTML='<tr><td colspan="10" class="empty-state">Catalog data could not be loaded. Please try again later or contact us.</td></tr>';$('catalog-count').textContent='Catalog temporarily unavailable';}
   }
   load();
 })();
