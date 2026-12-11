@@ -23,3 +23,10 @@
 /* Catalog price styling */
 .catalog-price{display:inline-flex;align-items:center;justify-content:center;min-width:58px;padding:6px 10px;border:1px solid #dce8d4;border-radius:8px;background:#f1f7eb;color:#29452e;font-weight:700;font-size:12px;letter-spacing:.1px;}
 [data-gambling-price] .catalog-price{background:#f5f1e8;border-color:#e9dfc9;color:#65502c;}
+
+/* Dedicated layout for catalog price filters */
+.filters.price-filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px;margin:8px 0 20px;padding:16px 0 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);visibility:visible;opacity:1;}
+.filters.price-filters>div{display:block;min-width:0;}
+.filters.price-filters .filter-label{display:block!important;visibility:visible;font-size:11px;font-weight:700;color:var(--ink);margin:0 0 7px 2px;}
+.filters.price-filters .field{display:block;width:100%;min-width:0;min-height:42px;}
+@media(max-width:680px){.filters.price-filters{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;}}
