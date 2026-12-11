@@ -8,26 +8,32 @@
     e.preventDefault();
     const status=form.querySelector('[data-form-status]');
     const button=form.querySelector('button[type="submit"]');
+    const originalButton=button?button.innerHTML:'';
     const data=Object.fromEntries(new FormData(form).entries());
+    let slowNotice;
     status.textContent='Sending your message…';
-    if(button){button.disabled=true;button.classList.add('is-loading');}
+    if(button){button.disabled=true;button.classList.add('is-loading');button.textContent='Sending…';}
+    slowNotice=setTimeout(()=>{
+      status.textContent='Still waiting for the email service to respond. Please keep this page open and do not submit the form again.';
+    },8000);
     try{
       const response=await fetch('https://formsubmit.co/ajax/jack.ramos.jk@gmail.com',{
         method:'POST',
         headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify({...data,_subject:'New Linkish website inquiry',_replyto:data.email,_url:window.location.href})
+        body:JSON.stringify({...data,_subject:'New Linkish website inquiry',_replyto:data.email,_url:window.location.href,_template:'table'})
       });
       const result=await response.json();
       if(result.success===true||result.success==='true'){
         status.textContent='Thank you! Your message has been sent. We will get back to you soon.';
         form.reset();
       }else{
-        status.textContent=result.message||'The message was not accepted. Please check the email activation message for FormSubmit.';
+        status.textContent=result.message||'The email service did not confirm the submission. Your details are still here; please try again later.';
       }
     }catch(error){
-      status.textContent='Connection error. Please try again or email jack.ramos.jk@gmail.com directly.';
+      status.textContent='We could not confirm delivery. Your details are still here; please try again later or email jack.ramos.jk@gmail.com.';
     }finally{
-      if(button){button.disabled=false;button.classList.remove('is-loading');}
+      clearTimeout(slowNotice);
+      if(button){button.disabled=false;button.classList.remove('is-loading');button.innerHTML=originalButton;}
     }
   });
   const body=$('catalog-body');
