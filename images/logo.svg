@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+<rect width="1200" height="320" fill="#ffffff"/>
+<g transform="translate(45 48)">
+  <rect x="0" y="0" width="220" height="220" rx="48" fill="#9CF23A"/>
+  <path d="M72 55h43v108h78v42H72z" fill="#111820"/>
+  <path d="M-15 165C35 58 185 10 255 45C282 58 285 91 258 121" fill="none" stroke="#111820" stroke-width="15" stroke-linecap="round"/>
+  <path d="M-8 165C15 210 77 208 130 177" fill="none" stroke="#111820" stroke-width="15" stroke-linecap="round"/>
+</g>
+<text x="315" y="184" font-family="Arial, Helvetica, sans-serif" font-size="142" font-weight="800" letter-spacing="-7" fill="#111820">Linkish</text>
+<text x="760" y="184" font-family="Arial, Helvetica, sans-serif" font-size="142" font-weight="800" letter-spacing="-7" fill="#78D916">Pub</text>
+<text x="320" y="244" font-family="Arial, Helvetica, sans-serif" font-size="35" letter-spacing="5" fill="#222b35">LINK BUILDING &amp; OUTREACH AGENCY</text>
+<path d="M325 275H590M860 275H1125" stroke="#aeb4b8" stroke-width="4"/>
+<g transform="translate(725 275)" fill="none" stroke="#78D916" stroke-width="12" stroke-linecap="round">
+ <path d="M-12 -4l-17 17a21 21 0 0 1-30-30l17-17a21 21 0 0 1 30 0"/>
+ <path d="M12 4l17-17a21 21 0 0 1 30 30L42 34a21 21 0 0 1-30 0"/>
+ <path d="M-17 17L17 -17"/>
+</g>
+</svg>
